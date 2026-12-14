@@ -540,6 +540,16 @@ static void rk_udphy_usb_bvalid_enable(struct rk_udphy *udphy, u8 enable)
  * ---------------------------------------------------------------------------
  */
 
+static int rk_udphy_lane_mux_write(struct rk_udphy *udphy)
+{
+	return regmap_update_bits(udphy->pma_regmap, CMN_LANE_MUX_AND_EN_OFFSET,
+				  CMN_DP_LANE_MUX_ALL,
+				  FIELD_PREP(CMN_DP_LANE_MUX_N(3), udphy->lane_mux_sel[3]) |
+				  FIELD_PREP(CMN_DP_LANE_MUX_N(2), udphy->lane_mux_sel[2]) |
+				  FIELD_PREP(CMN_DP_LANE_MUX_N(1), udphy->lane_mux_sel[1]) |
+				  FIELD_PREP(CMN_DP_LANE_MUX_N(0), udphy->lane_mux_sel[0]));
+}
+
 static void rk_udphy_dplane_select(struct rk_udphy *udphy)
 {
 	const struct rk_udphy_cfg *cfg = udphy->cfgs;
@@ -639,8 +649,6 @@ static void rk_udphy_set_typec_default_mapping(struct rk_udphy *udphy)
 	udphy->dp_lanes = 2;
 }
 
-static int rk_udphy_power_on(struct rk_udphy *udphy, u8 mode);
-
 static int rk_udphy_orien_sw_set(struct typec_switch_dev *sw,
 				 enum typec_orientation orien)
 {
@@ -656,18 +664,18 @@ static int rk_udphy_orien_sw_set(struct typec_switch_dev *sw,
 		goto unlock_ret;
 	}
 
-	bool flip = (orien == TYPEC_ORIENTATION_REVERSE);
-
-	if (udphy->flip != flip) {
-		udphy->flip = flip;
-		udphy->phy_needs_reinit = true;
-	}
+	udphy->flip = (orien == TYPEC_ORIENTATION_REVERSE);
 	rk_udphy_set_typec_default_mapping(udphy);
-	if (udphy->status != UDPHY_MODE_NONE && udphy->phy_needs_reinit) {
-		rk_udphy_power_on(udphy, udphy->status);
+
+	if (udphy->status) {
+		rk_udphy_lane_mux_write(udphy);
+
 		if (udphy->status & UDPHY_MODE_DP)
-			rk_udphy_dplane_select(udphy);
+			rk_udphy_dplane_enable(udphy, udphy->dp_lanes);
 	}
+
+	rk_udphy_dplane_select(udphy);
+
 	rk_udphy_usb_bvalid_enable(udphy, true);
 
 unlock_ret:
@@ -1001,16 +1009,31 @@ static int rk_udphy_power_on(struct rk_udphy *udphy, u8 mode)
 			rk_udphy_u3_port_disable(udphy, false);
 		udphy->phy_needs_reinit = false;
 	} else if (udphy->phy_needs_reinit) {
-		rk_udphy_u3_port_disable(udphy, true);
-		udelay(10);
+		if ((udphy->mode == UDPHY_MODE_DP_USB) &&
+		    (udphy->status & UDPHY_MODE_USB)) {
+			/*
+			 * For DP 2xlanes + USB3 combo scenario, USB3 is already running.
+			 * Disabling the PHY here will disrupt DWC3 and cause
+			 * LCPLL lock timeout. We only need to enable DP PMA init
+			 * reset and reconfigure the lane mux on the fly.
+			 */
+			regmap_update_bits(udphy->pma_regmap, CMN_DP_RSTN_OFFSET,
+					   CMN_DP_INIT_RSTN,
+					   FIELD_PREP(CMN_DP_INIT_RSTN, 0x1));
+			rk_udphy_lane_mux_write(udphy);
+		} else {
+			rk_udphy_u3_port_disable(udphy, true);
+			udelay(10);
 
-		rk_udphy_disable(udphy);
-		ret = rk_udphy_setup(udphy);
-		if (ret)
-			return ret;
+			rk_udphy_disable(udphy);
+			udphy->status = UDPHY_MODE_NONE;
+			ret = rk_udphy_setup(udphy);
+			if (ret)
+				return ret;
 
-		if (!udphy->hs && udphy->mode & UDPHY_MODE_USB)
-			rk_udphy_u3_port_disable(udphy, false);
+			if (!udphy->hs && udphy->mode & UDPHY_MODE_USB)
+				rk_udphy_u3_port_disable(udphy, false);
+		}
 		udphy->phy_needs_reinit = false;
 	}
 
@@ -1381,8 +1404,12 @@ static int rk_udphy_typec_mux_set(struct typec_mux_dev *mux,
 			usleep_range(750, 800);
 			rk_udphy_dp_hpd_event_trigger(udphy, true);
 		} else if (data->status & DP_STATUS_HPD_STATE) {
-			if (udphy->status != UDPHY_MODE_NONE && udphy->phy_needs_reinit)
-				rk_udphy_power_on(udphy, udphy->status);
+			if (udphy->status) {
+				rk_udphy_lane_mux_write(udphy);
+
+				if (udphy->status & UDPHY_MODE_DP)
+					rk_udphy_dplane_enable(udphy, udphy->dp_lanes);
+			}
 			rk_udphy_dplane_select(udphy);
 			rk_udphy_dp_hpd_event_trigger(udphy, true);
 		} else {
