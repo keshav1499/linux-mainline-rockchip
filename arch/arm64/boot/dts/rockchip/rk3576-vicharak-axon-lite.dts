@@ -1082,6 +1082,7 @@
 	no-sd;
 	no-sdio;
 	non-removable;
+	/delete-property/ supports-cqe;
 	status = "okay";
 };
 
