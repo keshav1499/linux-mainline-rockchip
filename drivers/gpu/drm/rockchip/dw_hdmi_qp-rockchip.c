@@ -46,6 +46,11 @@
 #define RK3576_COLOR_FORMAT_MASK	GENMASK(7, 4)
 #define RK3576_CECIN_MASK		BIT(3)
 
+#define RK3576_VO0_GRF_SOC_CON12	0x0030
+#define RK3576_GRF_OSDA_DLYN		GENMASK(15, 12)
+#define RK3576_GRF_OSDA_DIV		GENMASK(7, 1)
+#define RK3576_GRF_OSDA_DLY_EN		BIT(0)
+
 #define RK3576_VO0_GRF_SOC_CON14	0x0038
 #define RK3576_I2S_SEL_MASK		BIT(0)
 #define RK3576_SPDIF_SEL_MASK		BIT(1)
@@ -99,6 +104,7 @@ struct rockchip_hdmi_qp {
 	int port_id;
 	const struct rockchip_hdmi_qp_ctrl_ops *ctrl_ops;
 	unsigned long long tmds_char_rate;
+	u32 sda_falling_delay_ns;
 };
 
 struct rockchip_hdmi_qp_ctrl_ops {
@@ -416,9 +422,33 @@ static irqreturn_t dw_hdmi_qp_rk3588_irq(int irq, void *dev_id)
 	return IRQ_HANDLED;
 }
 
+static void dw_hdmi_qp_rk3576_sda_delay_cal(struct rockchip_hdmi_qp *hdmi,
+					    u8 *sda_dlyn, u8 *sda_div)
+{
+	u8 i;
+	u32 val;
+
+	for (i = 0; i <= 127; i++) {
+		val = DIV_ROUND_UP(hdmi->sda_falling_delay_ns, (i + 1) * 40);
+		if (val <= 15)
+			break;
+	}
+
+	if (i > 127) {
+		dev_err(hdmi->dev,
+			"delay %d ns, can't calculate sda falling delay cfg\n",
+			hdmi->sda_falling_delay_ns);
+		return;
+	}
+
+	*sda_div = i;
+	*sda_dlyn = val;
+}
+
 static void dw_hdmi_qp_rk3576_io_init(struct rockchip_hdmi_qp *hdmi)
 {
 	u32 val;
+	u8 sda_dlyn = 0, sda_div = 0;
 
 	val = FIELD_PREP_WM16(RK3576_SCLIN_MASK, 1) |
 	      FIELD_PREP_WM16(RK3576_SDAIN_MASK, 1) |
@@ -429,6 +459,16 @@ static void dw_hdmi_qp_rk3576_io_init(struct rockchip_hdmi_qp *hdmi)
 
 	val = FIELD_PREP_WM16(RK3576_HDMI_HPD_INT_MSK, 0);
 	regmap_write(hdmi->regmap, RK3576_IOC_MISC_CON0, val);
+
+	if (hdmi->sda_falling_delay_ns) {
+		dw_hdmi_qp_rk3576_sda_delay_cal(hdmi, &sda_dlyn, &sda_div);
+		if (sda_dlyn) {
+			val = FIELD_PREP_WM16(RK3576_GRF_OSDA_DLYN, sda_dlyn) |
+			      FIELD_PREP_WM16(RK3576_GRF_OSDA_DIV, sda_div) |
+			      FIELD_PREP_WM16(RK3576_GRF_OSDA_DLY_EN, 1);
+			regmap_write(hdmi->vo_regmap, RK3576_VO0_GRF_SOC_CON12, val);
+		}
+	}
 }
 
 static void dw_hdmi_qp_rk3588_io_init(struct rockchip_hdmi_qp *hdmi)
@@ -653,6 +693,10 @@ static int dw_hdmi_qp_rockchip_bind(struct device *dev, struct device *master,
 	if (IS_ERR(hdmi->phy))
 		return dev_err_probe(hdmi->dev, PTR_ERR(hdmi->phy),
 				     "Failed to get phy\n");
+
+	if (of_property_read_u32(dev->of_node, "rockchip,sda-falling-delay-ns",
+				 &hdmi->sda_falling_delay_ns))
+		hdmi->sda_falling_delay_ns = 0;
 
 	cfg->ctrl_ops->io_init(hdmi);
 

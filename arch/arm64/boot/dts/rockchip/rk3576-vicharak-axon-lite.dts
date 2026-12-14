@@ -489,6 +489,7 @@
 	frl-enable-gpios = <&gpio0 RK_PD0 GPIO_ACTIVE_LOW>;
 	pinctrl-names = "default";
 	pinctrl-0 = <&hdmi_txm0_pins &hdmi_tx_scl &hdmi_tx_sda &hdmi_tx_on_h>;
+	rockchip,sda-falling-delay-ns = <360>;
 	status = "okay";
 };
 
