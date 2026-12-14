@@ -126,6 +126,7 @@ struct rk_udphy_grf_cfg {
 
 struct rk_udphy_vogrf_cfg {
 	/* vo-grf */
+	struct rk_udphy_grf_reg hpd_trigger;
 	u32 dp_lane_reg;
 };
 
@@ -584,6 +585,17 @@ static void rk_udphy_dplane_enable(struct rk_udphy *udphy, int dp_lanes)
 				   CMN_DP_CMN_RSTN, FIELD_PREP(CMN_DP_CMN_RSTN, 0x0));
 }
 
+static void rk_udphy_dp_hpd_event_trigger(struct rk_udphy *udphy, bool hpd)
+{
+	const struct rk_udphy_cfg *cfg = udphy->cfgs;
+	const struct rk_udphy_grf_reg *hpd_reg = &cfg->vogrfcfg[udphy->id].hpd_trigger;
+
+	if (!hpd_reg->enable && !hpd_reg->disable)
+		return;
+
+	rk_udphy_grfreg_write(udphy->vogrf, hpd_reg, hpd);
+}
+
 static void rk_udphy_mode_set(struct rk_udphy *udphy, u8 mode)
 {
 	if (udphy->mode == mode)
@@ -627,6 +639,8 @@ static void rk_udphy_set_typec_default_mapping(struct rk_udphy *udphy)
 	udphy->dp_lanes = 2;
 }
 
+static int rk_udphy_power_on(struct rk_udphy *udphy, u8 mode);
+
 static int rk_udphy_orien_sw_set(struct typec_switch_dev *sw,
 				 enum typec_orientation orien)
 {
@@ -642,8 +656,18 @@ static int rk_udphy_orien_sw_set(struct typec_switch_dev *sw,
 		goto unlock_ret;
 	}
 
-	udphy->flip = orien == TYPEC_ORIENTATION_REVERSE;
+	bool flip = (orien == TYPEC_ORIENTATION_REVERSE);
+
+	if (udphy->flip != flip) {
+		udphy->flip = flip;
+		udphy->phy_needs_reinit = true;
+	}
 	rk_udphy_set_typec_default_mapping(udphy);
+	if (udphy->status != UDPHY_MODE_NONE && udphy->phy_needs_reinit) {
+		rk_udphy_power_on(udphy, udphy->status);
+		if (udphy->status & UDPHY_MODE_DP)
+			rk_udphy_dplane_select(udphy);
+	}
 	rk_udphy_usb_bvalid_enable(udphy, true);
 
 unlock_ret:
@@ -1347,6 +1371,27 @@ static int rk_udphy_typec_mux_set(struct typec_mux_dev *mux,
 
 	rk_udphy_mode_set(udphy, mode);
 
+	if (state->alt && state->alt->svid == USB_TYPEC_DP_SID) {
+		struct typec_displayport_data *data = state->data;
+
+		if (!data) {
+			rk_udphy_dp_hpd_event_trigger(udphy, false);
+		} else if (data->status & DP_STATUS_IRQ_HPD) {
+			rk_udphy_dp_hpd_event_trigger(udphy, false);
+			usleep_range(750, 800);
+			rk_udphy_dp_hpd_event_trigger(udphy, true);
+		} else if (data->status & DP_STATUS_HPD_STATE) {
+			if (udphy->status != UDPHY_MODE_NONE && udphy->phy_needs_reinit)
+				rk_udphy_power_on(udphy, udphy->status);
+			rk_udphy_dplane_select(udphy);
+			rk_udphy_dp_hpd_event_trigger(udphy, true);
+		} else {
+			rk_udphy_dp_hpd_event_trigger(udphy, false);
+		}
+	} else if (state->mode == TYPEC_STATE_SAFE) {
+		rk_udphy_dp_hpd_event_trigger(udphy, false);
+	}
+
 	mutex_unlock(&udphy->mutex);
 	return 0;
 }
@@ -1507,6 +1552,7 @@ static const struct rk_udphy_cfg rk3576_udphy_cfgs = {
 	},
 	.vogrfcfg = {
 		{
+			.hpd_trigger	= RK_UDPHY_GEN_GRF_REG(0x0000, 11, 10, 1, 3),
 			.dp_lane_reg    = 0x0000,
 		},
 	},
