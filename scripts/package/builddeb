@@ -46,6 +46,18 @@ install_linux_image () {
 		cp System.map "${pdir}/usr/lib/uml/modules/${KERNELRELEASE}/System.map"
 		cp ${KCONFIG_CONFIG} "${pdir}/usr/share/doc/${pname}/config"
 		gzip "${pdir}/usr/share/doc/${pname}/config"
+	elif [ -n "${RK_KERNEL_DTS:-}" ]; then
+		boot_dir_dest="usr/lib/linux-image-${KERNELRELEASE}/boot"
+		mkdir -p "${pdir}/${boot_dir_dest}"
+		cp System.map "${pdir}/${boot_dir_dest}/System.map-${KERNELRELEASE}"
+		cp ${KCONFIG_CONFIG} "${pdir}/${boot_dir_dest}/config-${KERNELRELEASE}"
+		if [ -f "${pdir}/usr/lib/linux-image-${KERNELRELEASE}/rockchip/${RK_KERNEL_DTS}.dtb" ]; then
+			cp -a "${pdir}/usr/lib/linux-image-${KERNELRELEASE}/rockchip/${RK_KERNEL_DTS}.dtb" \
+				"${pdir}/${boot_dir_dest}/${RK_KERNEL_DTS}-linux-${KERNELRELEASE}.dtb"
+		fi
+		mkdir -p "${pdir}/${boot_dir_dest}/overlays-${KERNELRELEASE}"
+		cp -a "${pdir}/usr/lib/linux-image-${KERNELRELEASE}/rockchip/${RK_KERNEL_DTS}-"*.dtbo \
+			"${pdir}/${boot_dir_dest}/overlays-${KERNELRELEASE}/" 2>/dev/null || true
 	else
 		mkdir -p "${pdir}/boot"
 		cp System.map "${pdir}/boot/System.map-${KERNELRELEASE}"
@@ -60,6 +72,13 @@ install_linux_image () {
 		installed_image_path="usr/bin/linux-${KERNELRELEASE}";;
 	parisc|mips|powerpc)
 		installed_image_path="boot/vmlinux-${KERNELRELEASE}";;
+	arm64)
+		if [ -n "${RK_KERNEL_DTS:-}" ]; then
+			installed_image_path="usr/lib/linux-image-${KERNELRELEASE}/boot/Image-${KERNELRELEASE}"
+		else
+			installed_image_path="boot/vmlinuz-${KERNELRELEASE}"
+		fi
+		;;
 	*)
 		installed_image_path="boot/vmlinuz-${KERNELRELEASE}";;
 	esac
@@ -77,6 +96,11 @@ install_maint_scripts () {
 	# make-kpkg sets $INITRD to indicate whether an initramfs is wanted, and
 	# so do we; recent versions of dracut and initramfs-tools will obey this.
 	debhookdir=${KDEB_HOOKDIR:-/etc/kernel /usr/share/kernel}
+	if [ -n "${RK_KERNEL_DTS:-}" ]; then
+		final_image_path="/boot/${installed_image_path##*/}"
+	else
+		final_image_path="/${installed_image_path}"
+	fi
 	for script in postinst postrm preinst prerm; do
 		mkdir -p "${pdir}/DEBIAN"
 		cat <<-EOF > "${pdir}/DEBIAN/${script}"
@@ -89,6 +113,31 @@ install_maint_scripts () {
 
 		# Tell initramfs builder whether it's wanted
 		export INITRD=$(if_enabled_echo CONFIG_BLK_DEV_INITRD Yes No)
+		EOF
+
+		if [ -n "${RK_KERNEL_DTS:-}" ] && [ "${script}" = "postinst" ]; then
+			cat <<-EOF >> "${pdir}/DEBIAN/${script}"
+			if [ -d "/usr/lib/linux-image-${KERNELRELEASE}/boot" ]; then
+				echo "Copying kernel files to /boot..."
+				cp -r /usr/lib/linux-image-${KERNELRELEASE}/boot/* /boot/
+			fi
+			EOF
+		elif [ -n "${RK_KERNEL_DTS:-}" ] && { [ "${script}" = "prerm" ] || [ "${script}" = "postrm" ]; }; then
+			cat <<-EOF >> "${pdir}/DEBIAN/${script}"
+			if [ "\$1" = "remove" ] || [ "\$1" = "purge" ] || [ "\$1" = "upgrade" ]; then
+				echo "Removing kernel files from /boot..."
+				rm -f /boot/Image-${KERNELRELEASE}
+				rm -f /boot/vmlinux-${KERNELRELEASE}
+				rm -f /boot/vmlinuz-${KERNELRELEASE}
+				rm -f /boot/System.map-${KERNELRELEASE}
+				rm -f /boot/config-${KERNELRELEASE}
+				rm -f /boot/*-${KERNELRELEASE}.dtb
+				rm -rf /boot/overlays-${KERNELRELEASE}
+			fi
+			EOF
+		fi
+
+		cat <<-EOF >> "${pdir}/DEBIAN/${script}"
 
 		# run-parts will error out if one of its directory arguments does not
 		# exist, so filter the list of hook directories accordingly.
@@ -98,7 +147,7 @@ install_maint_scripts () {
 			hookdirs="\$hookdirs \$dir/${script}.d"
 		done
 		hookdirs="\${hookdirs# }"
-		test -n "\$hookdirs" && run-parts --arg="${KERNELRELEASE}" --arg="/${installed_image_path}" \$hookdirs
+		test -n "\$hookdirs" && run-parts --arg="${KERNELRELEASE}" --arg="${final_image_path}" \$hookdirs
 		exit 0
 		EOF
 		chmod 755 "${pdir}/DEBIAN/${script}"
