@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-2.0+
+// Copyright (C) 2023 Vicharak Computers LLP
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/pinctrl/rockchip.h>
+
+&{/} {
+    metadata {
+        title ="Enable uart8m0 on 40 Pin GPIO Header Axon Lite V1.2";
+        compatible = "vicharak,axon-lite", "rockchip,rk3576";
+        category = "misc";
+        exclusive = "uart8", "GPIO3_C5", "GPIO3_C6";
+        description = "Enable on GPIO3_C6 (Pin 29) For Tx and GPIO3_C5 (Pin 27) For Rx";
+    };
+};
+
+&uart8 {
+    status = "okay";
+    pinctrl-names = "default";
+    pinctrl-0 = <&uart8m0_xfer>;
+};

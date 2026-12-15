@@ -184,6 +184,32 @@ dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-nanopi-r76s.dtb
 dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-roc-pc.dtb
 dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-rock-4d.dtb
 dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite.dtb
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-i2c0.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-i2c3.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-i2c4m2.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-i2c4m3.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-i2c7m1.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-i2c7m2.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-i2c8.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-i2c9.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-sai0m0.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-sai1m1.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-sai3m2.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-sata0-combphy0.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-sata1-combphy1.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-spi1m2.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-spi3m0.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-spi3m1.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-uart2m2.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-uart3m0.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-uart3m1.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-uart5.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-uart7.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-uart8m0.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-uart8m1.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-uart8m2.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-ufl-antenna.dtbo
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-usbhost30-combphy1.dtbo
 dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3582-radxa-e52c.dtb
 dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3588-armsom-sige7.dtb
 dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3588-armsom-w3.dtb
@@ -311,6 +337,16 @@ rk3576-armsom-sige5-v1.2-wifibt-dtbs := rk3576-armsom-sige5.dtb \
 dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-evb1-v10-pcie1.dtb
 rk3576-evb1-v10-pcie1-dtbs := rk3576-evb1-v10.dtb \
 	rk3576-evb1-v10-pcie1.dtbo
+
+dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3576-vicharak-axon-lite-overlays-test.dtb
+rk3576-vicharak-axon-lite-overlays-test-dtbs := rk3576-vicharak-axon-lite.dtb \
+	rk3576-vicharak-axon-lite-i2c0.dtbo \
+	rk3576-vicharak-axon-lite-uart2m2.dtbo \
+	rk3576-vicharak-axon-lite-spi1m2.dtbo \
+	rk3576-vicharak-axon-lite-sai0m0.dtbo \
+	rk3576-vicharak-axon-lite-sata0-combphy0.dtbo \
+	rk3576-vicharak-axon-lite-usbhost30-combphy1.dtbo \
+	rk3576-vicharak-axon-lite-ufl-antenna.dtbo
 
 dtb-$(CONFIG_ARCH_ROCKCHIP) += rk3588-edgeble-neu6a-wifi.dtb
 rk3588-edgeble-neu6a-wifi-dtbs := rk3588-edgeble-neu6a-io.dtb \

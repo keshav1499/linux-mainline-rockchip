@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-2.0+
+// Copyright (C) 2023 Vicharak Computers LLP
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/pinctrl/rockchip.h>
+
+&{/} {
+    metadata {
+        title ="Enable UART3m1 on 40 Pin GPIO Header Axon Lite V1.2";
+        compatible = "vicharak,axon-lite", "rockchip,rk3576";
+        category = "misc";
+        exclusive = "uart3", "GPIO4_A1", "GPIO4_A0";
+        description = "Enable UART3 on GPIO4_A0 (Pin 5) For Tx and GPIO4_A1 (Pin 3) For Rx";
+    };
+};
+
+&uart3 {
+    status = "okay";
+    pinctrl-names = "default";
+    pinctrl-0 = <&uart3m1_xfer>;
+};

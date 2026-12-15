@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: GPL-2.0+
+// Copyright (C) 2025 Vicharak Computers Pvt. Ltd.
+
+/dts-v1/;
+/plugin/;
+
+&{/} {
+	metadata {
+		title = "Enable I2C4m3 on 40 Pin GPIO Header Axon Lite V1.2";
+		compatible = "vicharak,axon-lite", "rockchip,rk3576";
+		category = "misc";
+		exclusive = "i2c4", "GPIO3_C0", "GPIO3_B7";
+		description = "Enable I2Cm3 on GPIO3_B7 (Pin 13) for SDA and GPIO3_C0 (Pin 11) for SCL.
+\t\tIt uses the I2C4_M3 multiplexing mode,"; 
+	};
+};
+
+&i2c4 {
+	status = "okay";
+	pinctrl-0 = <&i2c4m3_xfer>;
+};

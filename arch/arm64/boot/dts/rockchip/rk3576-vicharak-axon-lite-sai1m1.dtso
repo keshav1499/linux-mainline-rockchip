@@ -1,0 +1,40 @@
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/pinctrl/rockchip.h>
+
+&{/} {
+    metadata {
+        title ="Enable sai1m1 on 40 Pin GPIO Header Axon Lite V1.2";
+        compatible = "vicharak,axon-lite", "rockchip,rk3576";
+        category = "misc";
+        exclusive = "sai1", "GPIO3_D6", "GPIO3_D5", "GPIO3_D4", "GPIO3_B7", "GPIO3_C0", "GPIO3_C5", "GPIO3_C6", "GPIO3_C7", "GPIO3_D0";
+        description = "Enable sai1 on GPIO Header\n\
+                       Pin 33: MCLK\n\
+                       Pin 29: LRCK\n\
+                       Pin 31: SCLK\n\
+                       Pin 27: SDO0\n\
+                       Pin 11: SDO3\n\
+                       Pin 13: SDI0\n\
+                       Pin 23: SDI1\n\
+                       Pin 21: SDI2\n\
+                       Pin 19: SDI3\n";
+    };
+};
+
+&sai1 {
+    status = "okay";
+    pinctrl-names = "default";
+    pinctrl-0 = <
+        &sai1m1_mclk
+        &sai1m1_lrck
+        &sai1m1_sclk
+        &sai1m1_sdo0
+        &sai1m1_sdo3
+        &sai1m1_sdi0
+        &sai1m1_sdi1
+        &sai1m1_sdi2
+        &sai1m1_sdi3
+    >;
+};

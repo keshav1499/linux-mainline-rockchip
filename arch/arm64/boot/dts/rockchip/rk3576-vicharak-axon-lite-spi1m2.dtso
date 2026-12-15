@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: GPL-2.0+
+// Copyright (C) 2024 Vicharak Computers PVT LTD
+
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/pinctrl/rockchip.h>
+
+&{/} {
+    metadata {
+        title ="Enable spi1_m2 on 40 Pin GPIO Header Axon Lite V1.2";
+        compatible = "vicharak,axon-lite", "rockchip,rk3576";
+        category = "misc";
+        exclusive = "spi1", "GPIO3_C5", "GPIO3_C6", "GPIO3_D0", "GPIO3_C7";
+        description = "Enable spi1 on GPIO Header\n\t Pin 27: MISO\n\t Pin 29: MOSI\n\t Pin 33: CS\n\t Pin 31: SCLK";
+    };
+};
+
+&spi1 {
+    status = "okay";
+    #address-cells = <1>;
+    #size-cells = <0>;
+    pinctrl-names = "default";
+    pinctrl-0 = <&spi1m2_csn0 &spi1m2_pins>;
+
+    spidev@0 {
+        compatible = "rockchip,spidev";
+        status = "okay";
+        reg = <0>;
+        spi-max-frequency = <50000000>;
+    };
+};

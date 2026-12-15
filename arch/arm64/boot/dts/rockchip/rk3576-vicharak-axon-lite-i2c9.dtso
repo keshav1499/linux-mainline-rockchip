@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: GPL-2.0+
+// Copyright (C) 2025 Vicharak Computers Pvt. Ltd.
+
+/dts-v1/;
+/plugin/;
+
+&{/} {
+	metadata {
+		title = "Enable i2c9 on 40 Pin GPIO Header Axon Lite V1.2";
+		compatible = "vicharak,axon-lite", "rockchip,rk3576";
+		category = "misc";
+		exclusive = "GPIO2_D5", "GPIO2_D4";
+		description = "Enable i2c9 on GPIO2_D4 (Pin 36) for SDA and GPIO2_D5 (Pin 32) for SCL.
+\t\tIt uses the i2c9_m2 multiplexing mode,"; 
+	};
+};
+
+&i2c9 {
+	status = "okay";
+	pinctrl-0 = <&i2c9m2_xfer>;
+};

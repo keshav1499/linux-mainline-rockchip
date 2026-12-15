@@ -1,0 +1,32 @@
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/pinctrl/rockchip.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+
+&{/} {
+        metadata {
+                title ="Enable USB3.0 support on Combo PHY 1 on Axon Lite V1.2";
+                compatible = "vicharak,axon-lite", "rockchip,rk3576";
+                category = "misc";
+		exclusive = "combphy1_psu";
+                description = "Enable USB3.0 support on Combo PHY 1 on Axon Lite V1.2.\n\t - Provides a USB3.0 interface (5 Gbps).\n\t - Designed for connecting USB3.0 based devices such as flash drives, SSDs, webcams, Wi-Fi and ethernet adapters etc.\n\t - Caution: This will disable support for Sata1 and PCIe 2.0.";
+        };
+};
+
+&combphy1_psu {
+        status = "okay";
+};
+
+&sata1 {
+        status = "disabled";
+};
+
+&pcie1 {
+        status = "disabled";
+};
+
+&usb_drd1_dwc3 {
+        status = "okay";
+};
