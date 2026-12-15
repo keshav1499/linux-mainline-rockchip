@@ -84,7 +84,11 @@ install_linux_image () {
 	*)
 		installed_image_path="boot/vmlinuz-${KERNELRELEASE}";;
 	esac
-	cp "$(${MAKE} -s -f ${srctree}/Makefile image_name)" "${pdir}/${installed_image_path}"
+	if [ -n "${RK_KERNEL_DTS:-}" ] && [ "${SRCARCH}" = "arm64" ]; then
+		cp "arch/arm64/boot/Image" "${pdir}/${installed_image_path}"
+	else
+		cp "$(${MAKE} -s -f ${srctree}/Makefile image_name)" "${pdir}/${installed_image_path}"
+	fi
 
 	if [ "${ARCH}" != um ]; then
 		install_maint_scripts "${pdir}"
