@@ -56,8 +56,10 @@ install_linux_image () {
 				"${pdir}/${boot_dir_dest}/${RK_KERNEL_DTS}-linux-${KERNELRELEASE}.dtb"
 		fi
 		mkdir -p "${pdir}/${boot_dir_dest}/overlays-${KERNELRELEASE}"
-		cp -a "${pdir}/usr/lib/linux-image-${KERNELRELEASE}/rockchip/${RK_KERNEL_DTS}-"*.dtbo \
-			"${pdir}/${boot_dir_dest}/overlays-${KERNELRELEASE}/" 2>/dev/null || true
+		for dtbo in "${pdir}/usr/lib/linux-image-${KERNELRELEASE}/rockchip/${RK_KERNEL_DTS}-"*.dtbo; do
+			[ -e "${dtbo}" ] || continue
+			cp -a "${dtbo}" "${pdir}/${boot_dir_dest}/overlays-${KERNELRELEASE}/$(basename "${dtbo}").disabled"
+		done
 	else
 		mkdir -p "${pdir}/boot"
 		cp System.map "${pdir}/boot/System.map-${KERNELRELEASE}"
