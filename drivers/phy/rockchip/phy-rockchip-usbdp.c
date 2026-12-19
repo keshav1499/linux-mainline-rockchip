@@ -178,6 +178,8 @@ struct rk_udphy {
 	bool hs; /* flag for high-speed */
 
 	/* utilized for DP */
+	bool dp_phy_init;
+	bool dp_hpd_state;
 	struct gpio_desc *sbu1_dc_gpio;
 	struct gpio_desc *sbu2_dc_gpio;
 	u32 lane_mux_sel[4];
@@ -555,6 +557,9 @@ static void rk_udphy_dplane_select(struct rk_udphy *udphy)
 	const struct rk_udphy_cfg *cfg = udphy->cfgs;
 	u32 value = 0;
 
+	if (!udphy->dp_phy_init)
+		return;
+
 	switch (udphy->dp_lanes) {
 	case 4:
 		value |= 3 << udphy->dp_lane_sel[3] * 2;
@@ -599,6 +604,11 @@ static void rk_udphy_dp_hpd_event_trigger(struct rk_udphy *udphy, bool hpd)
 {
 	const struct rk_udphy_cfg *cfg = udphy->cfgs;
 	const struct rk_udphy_grf_reg *hpd_reg = &cfg->vogrfcfg[udphy->id].hpd_trigger;
+
+	udphy->dp_hpd_state = hpd;
+
+	if (!udphy->dp_phy_init)
+		return;
 
 	if (!hpd_reg->enable && !hpd_reg->disable)
 		return;
@@ -1290,7 +1300,35 @@ static int rk_udphy_dp_phy_configure(struct phy *phy,
 	return 0;
 }
 
+static int rk_udphy_dp_phy_init(struct phy *phy)
+{
+	struct rk_udphy *udphy = phy_get_drvdata(phy);
+
+	mutex_lock(&udphy->mutex);
+	udphy->dp_phy_init = true;
+	if (udphy->dp_hpd_state) {
+		rk_udphy_dplane_select(udphy);
+		rk_udphy_dp_hpd_event_trigger(udphy, true);
+	}
+	mutex_unlock(&udphy->mutex);
+
+	return 0;
+}
+
+static int rk_udphy_dp_phy_exit(struct phy *phy)
+{
+	struct rk_udphy *udphy = phy_get_drvdata(phy);
+
+	mutex_lock(&udphy->mutex);
+	udphy->dp_phy_init = false;
+	mutex_unlock(&udphy->mutex);
+
+	return 0;
+}
+
 static const struct phy_ops rk_udphy_dp_phy_ops = {
+	.init		= rk_udphy_dp_phy_init,
+	.exit		= rk_udphy_dp_phy_exit,
 	.power_on	= rk_udphy_dp_phy_power_on,
 	.power_off	= rk_udphy_dp_phy_power_off,
 	.configure	= rk_udphy_dp_phy_configure,
